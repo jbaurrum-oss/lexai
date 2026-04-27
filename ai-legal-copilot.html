@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexAI — Your AI Legal Co-pilot</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #faf8f4;
+    --cream: #f2ede4;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --green: #1a5c3a;
+    --green-light: #e8f4ed;
+    --red-light: #fdecea;
+    --red: #c0392b;
+    --amber-light: #fef9e7;
+    --amber: #d4ac0d;
+    --muted: #7a7568;
+    --border: #e0d9cf;
+    --shadow: 0 1px 3px rgba(15,14,12,0.08), 0 4px 16px rgba(15,14,12,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── NAV ── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+    background: var(--paper);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 600;
+    color: var(--ink); letter-spacing: -0.3px;
+  }
+  .logo span { color: var(--gold); }
+  .nav-badge {
+    font-size: 11px; font-weight: 500;
+    background: var(--green-light); color: var(--green);
+    padding: 4px 12px; border-radius: 20px;
+    border: 1px solid #b8ddc9;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 64px 24px 48px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold);
+    border: 1px solid var(--gold-light);
+    padding: 5px 14px; border-radius: 20px;
+    margin-bottom: 20px;
+    background: var(--amber-light);
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 600; line-height: 1.15;
+    color: var(--ink); margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+  .hero h1 em { color: var(--gold); font-style: normal; }
+  .hero p {
+    font-size: 16px; color: var(--muted);
+    line-height: 1.7; max-width: 500px; margin: 0 auto 32px;
+    font-weight: 300;
+  }
+  .hero-stats {
+    display: flex; gap: 32px; justify-content: center;
+    font-size: 13px; color: var(--muted);
+  }
+  .hero-stats strong { color: var(--ink); font-weight: 500; display: block; font-size: 18px; }
+
+  /* ── MAIN APP ── */
+  .app-shell {
+    max-width: 860px; margin: 0 auto 60px;
+    padding: 0 24px;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  /* ── API KEY SETUP ── */
+  .setup-card {
+    background: var(--amber-light);
+    border: 1px solid #f0d980;
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .setup-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .setup-card h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .setup-card p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  .api-row { display: flex; gap: 8px; }
+  .api-row input {
+    flex: 1; padding: 10px 14px; font-size: 13px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: white; font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+  }
+  .api-row input:focus { outline: none; border-color: var(--gold); }
+  .btn-save {
+    padding: 10px 18px; font-size: 13px; font-weight: 500;
+    background: var(--gold); color: white; border: none;
+    border-radius: 8px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .btn-save:hover { background: var(--gold-light); }
+  .setup-saved {
+    display: none; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--green); font-weight: 500;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--cream); border-radius: 12px; padding: 4px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 10px; text-align: center;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border-radius: 8px; transition: all 0.2s;
+    color: var(--muted); border: none; background: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab.active {
+    background: white; color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* ── UPLOAD AREA ── */
+  .upload-panel, .chat-panel { display: none; }
+  .upload-panel.visible, .chat-panel.visible { display: block; }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 56px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--gold);
+    background: var(--amber-light);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 40px; margin-bottom: 12px; }
+  .drop-zone h3 { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 8px; }
+  .drop-zone p { font-size: 13px; color: var(--muted); }
+  .drop-zone .formats { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .fmt-pill {
+    font-size: 11px; font-weight: 500; padding: 4px 10px;
+    border-radius: 20px; border: 1px solid var(--border);
+    background: var(--cream); color: var(--muted);
+  }
+
+  /* ── ANALYSIS OPTIONS ── */
+  .options-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+    margin-top: 16px;
+  }
+  .opt-card {
+    padding: 14px 16px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: white;
+    cursor: pointer; transition: all 0.2s; text-align: left;
+  }
+  .opt-card:hover { border-color: var(--gold); background: var(--amber-light); }
+  .opt-card.selected { border-color: var(--gold); background: var(--amber-light); }
+  .opt-icon { font-size: 18px; margin-bottom: 6px; }
+  .opt-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .opt-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  .analyze-btn {
+    width: 100%; padding: 16px; margin-top: 16px;
+    font-size: 15px; font-weight: 500; cursor: pointer;
+    background: var(--ink); color: white; border: none;
+    border-radius: 12px; font-family: 'Playfair Display', serif;
+    letter-spacing: 0.3px; transition: all 0.2s;
+  }
+  .analyze-btn:hover:not(:disabled) { background: #2a2822; transform: translateY(-1px); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── FILE PREVIEW ── */
+  .file-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+  }
+  .file-chip .fc-icon { font-size: 24px; }
+  .file-chip .fc-name { font-size: 14px; font-weight: 500; }
+  .file-chip .fc-size { font-size: 12px; color: var(--muted); }
+  .fc-remove { margin-left: auto; background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; }
+
+  /* ── RESULTS ── */
+  .results-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  .results-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--cream);
+  }
+  .results-header h3 { font-family: 'Playfair Display', serif; font-size: 16px; }
+  .results-body { padding: 20px; }
+  .loading-dots { display: flex; gap: 6px; align-items: center; padding: 24px 0; justify-content: center; }
+  .dot { width: 8px; height: 8px; background: var(--gold); border-radius: 50%; animation: bounce 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-8px)} }
+
+  .result-section { margin-bottom: 20px; }
+  .result-section:last-child { margin-bottom: 0; }
+  .result-label {
+    font-size: 11px; font-weight: 500; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  .risk-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .risk-high { background: var(--red-light); color: var(--red); }
+  .risk-medium { background: var(--amber-light); color: #92610a; }
+  .risk-low { background: var(--green-light); color: var(--green); }
+
+  .result-text {
+    font-size: 14px; line-height: 1.7; color: #3a3830;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .clause-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .clause-item {
+    padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+    border-left: 3px solid;
+  }
+  .clause-item.bad { background: var(--red-light); border-color: var(--red); }
+  .clause-item.warn { background: var(--amber-light); border-color: var(--amber); }
+  .clause-item.good { background: var(--green-light); border-color: var(--green); }
+  .clause-item strong { display: block; margin-bottom: 2px; font-weight: 500; }
+
+  /* ── CHAT ── */
+  .chat-wrap {
+    background: white; border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    display: flex; flex-direction: column; height: 500px;
+  }
+  .chat-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    background: var(--cream); display: flex; align-items: center; gap: 10px;
+  }
+  .chat-header .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--gold); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: white; font-weight: 500;
+  }
+  .chat-header h3 { font-size: 14px; font-weight: 500; }
+  .chat-header p { font-size: 11px; color: var(--muted); }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #2ecc71; margin-left: auto;
+    box-shadow: 0 0 0 2px #e8f8ef;
+  }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .msg {
+    max-width: 78%; padding: 10px 14px;
+    border-radius: 14px; font-size: 14px; line-height: 1.6;
+    animation: fadeUp 0.25s ease;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .msg.ai {
+    background: var(--cream); color: var(--ink);
+    border-bottom-left-radius: 4px; align-self: flex-start;
+    border: 1px solid var(--border);
+  }
+  .msg.user {
+    background: var(--ink); color: white;
+    border-bottom-right-radius: 4px; align-self: flex-end;
+  }
+  .msg-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+  .chat-input-row {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; background: white;
+  }
+  .chat-input {
+    flex: 1; padding: 10px 14px; font-size: 14px;
+    border: 1px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; color: var(--ink);
+    background: var(--paper); resize: none;
+  }
+  .chat-input:focus { outline: none; border-color: var(--gold); background: white; }
+  .send-btn {
+    padding: 10px 18px; background: var(--gold); color: white;
+    border: none; border-radius: 10px; cursor: pointer;
+    font-size: 20px; transition: background 0.2s; flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--gold-light); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 12px; }
+  .qbtn {
+    font-size: 12px; padding: 6px 12px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--cream);
+    cursor: pointer; color: var(--ink); font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .qbtn:hover { background: var(--amber-light); border-color: var(--gold); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--ink); color: white;
+    padding: 12px 20px; border-radius: 10px; font-size: 13px;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 24px;
+    font-size: 12px; color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+  footer a { color: var(--gold); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    nav { padding: 14px 20px; }
+    .hero { padding: 40px 20px 32px; }
+    .options-grid { grid-template-columns: 1fr 1fr; }
+    .hero-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Lex<span>AI</span></div>
+  <span class="nav-badge">✦ Free Legal AI</span>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">Powered by Claude AI</div>
+  <h1>Your <em>AI Lawyer</em><br>Works 24/7 for Free</h1>
+  <p>Upload any contract or ask a legal question. Get instant analysis, risk flags, and plain-English explanations — no law degree required.</p>
+  <div class="hero-stats">
+    <div><strong>500M+</strong> businesses need this</div>
+    <div><strong>$0</strong> to start using</div>
+    <div><strong>3 sec</strong> avg response</div>
+  </div>
+</div>
+
+<div class="app-shell">
+
+  <!-- API KEY SETUP -->
+  <div class="setup-card" id="setupCard">
+    <div class="setup-icon">🔑</div>
+    <div style="flex:1">
+      <h3>One-time setup: Enter your free Anthropic API key</h3>
+      <p>Get your free API key at <strong>console.anthropic.com</strong> → Sign up → API Keys → Create Key. Paste it below. It stays in your browser only.</p>
+      <div class="api-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+        <button class="btn-save" onclick="saveKey()">Save Key</button>
+      </div>
+      <div class="setup-saved" id="savedMsg">
+        <span>✓</span> API key saved — ready to use!
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload', this)">📄 Analyze a Contract</button>
+    <button class="tab" onclick="switchTab('chat', this)">💬 Ask a Legal Question</button>
+  </div>
+
+  <!-- ── UPLOAD PANEL ── -->
+  <div class="upload-panel visible" id="uploadPanel">
+
+    <!-- Drop zone -->
+    <div id="dropZone" class="drop-zone">
+      <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx" onchange="handleFile(this.files[0])">
+      <div class="drop-icon">📑</div>
+      <h3>Drop your contract here</h3>
+      <p>Or click to browse files from your computer</p>
+      <div class="formats">
+        <span class="fmt-pill">TXT</span>
+        <span class="fmt-pill">PDF (text)</span>
+        <span class="fmt-pill">Copy-paste below</span>
+      </div>
+    </div>
+
+    <!-- OR paste text -->
+    <div style="text-align:center; color:var(--muted); font-size:13px; margin: 12px 0;">— or paste contract text directly —</div>
+    <textarea id="pasteArea" rows="5"
+      style="width:100%;padding:14px;font-size:13px;border:1px solid var(--border);border-radius:12px;font-family:'DM Sans',sans-serif;resize:vertical;background:white;color:var(--ink);"
+      placeholder="Paste your contract, agreement, terms of service, or any legal text here..."></textarea>
+
+    <!-- File chip shown after upload -->
+    <div id="fileChip" style="display:none;" class="file-chip">
+      <span class="fc-icon">📄</span>
+      <div><div class="fc-name" id="fcName"></div><div class="fc-size" id="fcSize"></div></div>
+      <button class="fc-remove" onclick="removeFile()">✕</button>
+    </div>
+
+    <!-- Analysis options -->
+    <div style="font-size:13px;font-weight:500;margin-top:4px;margin-bottom:8px;">What do you want to know?</div>
+    <div class="options-grid">
+      <div class="opt-card selected" onclick="selectOpt(this,'full')" data-val="full">
+        <div class="opt-icon">🔍</div>
+        <div class="opt-title">Full Review</div>
+        <div class="opt-desc">Complete analysis of risks, obligations & red flags</div>
+      </div>
+      <div class="opt-card" onclick="selectOpt(this,'risk')" data-val="risk">
+        <div class="opt-icon">⚠️</div>
+        <div class="opt-title">Risk Only</div>
+        <div class="opt-desc">Show me only the dangerous or unfair clauses</div>
+      </div>
+      <div class="opt-card" onclick="selectOpt(this,'summary')" data-val="summary">
+        <div class="opt-icon">📝</div>
+        <div class="opt-title">Plain Summary</div>
+        <div class="opt-desc">What does this contract actually mean in simple words?</div>
+      </div>
+      <div class="opt-card" onclick="selectOpt(this,'negotiate')" data-val="negotiate">
+        <div class="opt-icon">🤝</div>
+        <div class="opt-title">Negotiation Tips</div>
+        <div class="opt-desc">What should I push back on or ask to change?</div>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeContract()">✦ Analyze Contract</button>
+
+    <!-- Results -->
+    <div id="resultsArea" style="display:none;" class="results-card">
+      <div class="results-header">
+        <span>⚖️</span>
+        <h3>Legal Analysis</h3>
+        <div id="riskBadge" style="margin-left:auto;"></div>
+      </div>
+      <div class="results-body" id="resultsBody">
+        <div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      </div>
+    </div>
+
+  </div><!-- end upload panel -->
+
+  <!-- ── CHAT PANEL ── -->
+  <div class="chat-panel" id="chatPanel">
+    <div class="chat-wrap">
+      <div class="chat-header">
+        <div class="avatar">⚖</div>
+        <div>
+          <h3>LexAI Legal Assistant</h3>
+          <p>Ask anything about law, contracts, or your rights</p>
+        </div>
+        <div class="status-dot"></div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg ai">
+          <div class="msg-label">LexAI</div>
+          Hello! I'm your AI legal assistant. Ask me anything — contract questions, tenant rights, employment law, starting a business, or anything else legal. I'll explain it in plain English. What's on your mind?
+        </div>
+      </div>
+      <div class="quick-btns" id="quickBtns">
+        <button class="qbtn" onclick="quickAsk('What should I know before signing a freelance contract?')">Freelance contract tips</button>
+        <button class="qbtn" onclick="quickAsk('What are my rights as a tenant if my landlord won\\'t fix things?')">Tenant rights</button>
+        <button class="qbtn" onclick="quickAsk('How do I protect my business idea legally?')">Protect my idea</button>
+        <button class="qbtn" onclick="quickAsk('What is a non-compete clause and is it enforceable?')">Non-compete explained</button>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask a legal question..." onkeydown="chatKeydown(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app-shell -->
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  LexAI is an AI assistant and does not provide certified legal advice.<br>
+  For serious matters, consult a licensed attorney. &nbsp;|&nbsp;
+  <a href="https://console.anthropic.com" target="_blank">Get your free API key →</a>
+</footer>
+
+<script>
+  // ── STATE ──
+  let apiKey = localStorage.getItem('lexai_key') || '';
+  let selectedOpt = 'full';
+  let fileContent = '';
+  let chatHistory = [];
+
+  // ── INIT ──
+  if (apiKey) {
+    document.getElementById('apiKeyInput').value = apiKey;
+    document.getElementById('savedMsg').style.display = 'flex';
+  }
+
+  // ── API KEY ──
+  function saveKey() {
+    const k = document.getElementById('apiKeyInput').value.trim();
+    if (!k.startsWith('sk-')) { showToast('⚠️ Key should start with sk-ant-api…'); return; }
+    apiKey = k;
+    localStorage.setItem('lexai_key', k);
+    document.getElementById('savedMsg').style.display = 'flex';
+    showToast('✓ API key saved!');
+  }
+
+  function getKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (val) { apiKey = val; localStorage.setItem('lexai_key', val); }
+    return apiKey;
+  }
+
+  // ── TABS ──
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('uploadPanel').classList.toggle('visible', tab === 'upload');
+    document.getElementById('chatPanel').classList.toggle('visible', tab === 'chat');
+  }
+
+  // ── FILE HANDLING ──
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragging'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragging'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragging');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      fileContent = e.target.result;
+      document.getElementById('pasteArea').value = '';
+      document.getElementById('fileChip').style.display = 'flex';
+      document.getElementById('fcName').textContent = file.name;
+      document.getElementById('fcSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+      showToast('✓ File loaded: ' + file.name);
+    };
+    reader.readAsText(file);
+  }
+
+  function removeFile() {
+    fileContent = '';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('fileChip').style.display = 'none';
+  }
+
+  // ── OPTIONS ──
+  function selectOpt(el, val) {
+    document.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedOpt = val;
+  }
+
+  // ── ANALYZE ──
+  async function analyzeContract() {
+    const key = getKey();
+    if (!key) { showToast('⚠️ Please enter your API key first'); return; }
+
+    const text = fileContent || document.getElementById('pasteArea').value.trim();
+    if (!text) { showToast('⚠️ Please upload a file or paste contract text'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true; btn.textContent = '⏳ Analyzing…';
+
+    const ra = document.getElementById('resultsArea');
+    ra.style.display = 'block';
+    document.getElementById('resultsBody').innerHTML =
+      '<div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+    document.getElementById('riskBadge').innerHTML = '';
+    ra.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const prompts = {
+      full: `You are an expert contract lawyer. Analyze this contract thoroughly. Structure your response EXACTLY like this:
+
+RISK LEVEL: [HIGH / MEDIUM / LOW]
+
+SUMMARY:
+[2-3 sentences explaining what this contract is about in plain English]
+
+KEY OBLIGATIONS:
+[Bullet list of what each party must do]
+
+RED FLAGS:
+[List the most concerning clauses, explain why each is risky]
+
+FAVORABLE TERMS:
+[Any terms that are good for the signing party]
+
+RECOMMENDATION:
+[Should they sign as-is, negotiate, or refuse? Be direct.]`,
+
+      risk: `You are a contract risk analyst. Review this contract and ONLY report risks and red flags. Structure like this:
+
+RISK LEVEL: [HIGH / MEDIUM / LOW]
+
+DANGEROUS CLAUSES:
+[List each dangerous clause, quote it briefly, explain the risk in plain English]
+
+WHAT COULD GO WRONG:
+[Real-world scenarios of how these clauses could hurt the person]
+
+WHAT TO DO:
+[Specific advice on which clauses to negotiate or remove]`,
+
+      summary: `You are a plain-English legal translator. Summarize this contract so a non-lawyer can understand it perfectly. Structure like this:
+
+RISK LEVEL: [HIGH / MEDIUM / LOW]
+
+WHAT THIS CONTRACT DOES:
+[2-3 sentence plain explanation]
+
+THE MAIN DEAL:
+[What each party gives and gets]
+
+IMPORTANT RULES IN THIS CONTRACT:
+[The most important things to know, in bullet points, plain English only]
+
+THE BOTTOM LINE:
+[One paragraph: is this a fair deal? What should the person know before signing?]`,
+
+      negotiate: `You are a tough contract negotiator. Review this contract and tell the person exactly what to push back on. Structure like this:
+
+RISK LEVEL: [HIGH / MEDIUM / LOW]
+
+NEGOTIATE THESE CLAUSES:
+[List each clause to negotiate, why it's unfair, and the exact change to request]
+
+CLAUSES TO REMOVE ENTIRELY:
+[Any clauses that should be deleted, with reasons]
+
+WHAT TO ADD:
+[Protections or terms the other party didn't include that they should ask for]
+
+SCRIPT FOR NEGOTIATION:
+[A short, professional message they can send to request changes]`
+    };
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          system: prompts[selectedOpt],
+          messages: [{ role: 'user', content: `Here is the contract to analyze:\n\n${text.slice(0, 12000)}` }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || 'API error ' + res.status);
+      }
+
+      const data = await res.json();
+      const reply = data.content[0].text;
+      renderResults(reply);
+
+    } catch (e) {
+      document.getElementById('resultsBody').innerHTML =
+        `<p style="color:var(--red);font-size:14px;">⚠️ Error: ${e.message}<br><br>
+        Common fixes:<br>
+        • Check your API key is correct (starts with sk-ant-api)<br>
+        • Make sure you have free credits at console.anthropic.com<br>
+        • Try refreshing the page</p>`;
+    }
+
+    btn.disabled = false; btn.textContent = '✦ Analyze Contract';
+  }
+
+  function renderResults(text) {
+    // Extract risk level
+    const riskMatch = text.match(/RISK LEVEL:\s*(HIGH|MEDIUM|LOW)/i);
+    const risk = riskMatch ? riskMatch[1].toUpperCase() : null;
+    if (risk) {
+      const cls = risk === 'HIGH' ? 'risk-high' : risk === 'MEDIUM' ? 'risk-medium' : 'risk-low';
+      const icon = risk === 'HIGH' ? '🔴' : risk === 'MEDIUM' ? '🟡' : '🟢';
+      document.getElementById('riskBadge').innerHTML =
+        `<span class="risk-badge ${cls}">${icon} ${risk} RISK</span>`;
+    }
+
+    // Clean and render text
+    const clean = text.replace(/RISK LEVEL:.*\n?/i, '').trim();
+    const sections = clean.split(/\n(?=[A-Z][A-Z ]+:)/);
+    let html = '';
+    sections.forEach(sec => {
+      const colonIdx = sec.indexOf(':');
+      if (colonIdx === -1) { html += `<p class="result-text">${esc(sec)}</p>`; return; }
+      const heading = sec.slice(0, colonIdx).trim();
+      const body = sec.slice(colonIdx + 1).trim();
+      html += `<div class="result-section">
+        <div class="result-label">${esc(heading)}</div>
+        <div class="result-text">${formatBody(body)}</div>
+      </div>`;
+    });
+
+    document.getElementById('resultsBody').innerHTML = html || `<div class="result-text">${esc(clean)}</div>`;
+  }
+
+  function formatBody(text) {
+    return esc(text)
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n[-•]\s*/g, '<br>• ')
+      .replace(/\n/g, '<br>');
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── CHAT ──
+  function chatKeydown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  }
+
+  function quickAsk(q) {
+    document.getElementById('chatInput').value = q;
+    document.getElementById('quickBtns').style.display = 'none';
+    sendChat();
+  }
+
+  async function sendChat() {
+    const key = getKey();
+    if (!key) { showToast('⚠️ Enter your API key first'); return; }
+
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    appendMsg(msg, 'user');
+    input.value = '';
+    chatHistory.push({ role: 'user', content: msg });
+
+    const sendBtn = document.getElementById('sendBtn');
+    sendBtn.disabled = true;
+
+    const thinkEl = appendMsg('…', 'ai', true);
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are LexAI, a friendly and knowledgeable AI legal assistant. You explain legal concepts clearly in plain English, avoiding jargon. You help with contracts, tenant rights, employment law, business formation, intellectual property, and general legal questions. Always be helpful and practical. Remind users at the end of sensitive advice to consult a licensed attorney for serious matters. Keep responses concise and clear.`,
+          messages: chatHistory
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Error');
+      const reply = data.content[0].text;
+      chatHistory.push({ role: 'assistant', content: reply });
+      thinkEl.innerHTML = `<div class="msg-label">LexAI</div>${esc(reply).replace(/\n/g,'<br>')}`;
+
+    } catch (e) {
+      thinkEl.innerHTML = `<div class="msg-label">LexAI</div>⚠️ ${esc(e.message)}`;
+    }
+
+    sendBtn.disabled = false;
+    scrollChat();
+  }
+
+  function appendMsg(text, who, isTemp) {
+    const msgs = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `msg ${who}`;
+    if (who === 'ai') div.innerHTML = `<div class="msg-label">LexAI</div>${esc(text).replace(/\n/g,'<br>')}`;
+    else div.textContent = text;
+    msgs.appendChild(div);
+    scrollChat();
+    return div;
+  }
+
+  function scrollChat() {
+    const msgs = document.getElementById('chatMessages');
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  // ── TOAST ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
